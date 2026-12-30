@@ -29,6 +29,24 @@ Rect liquidRect(
   );
 }
 
+/// [rect] under a finger: larger, like a lens, and stretched by its [speed] in
+/// items per second. [grip] is how firmly the finger holds it, from 0 to 1.
+Rect lensRect(
+  Rect rect, {
+  required double grip,
+  required double speed,
+  double intensity = 1,
+}) {
+  // Large enough to stand out above and below the bar.
+  final swell = 0.34 * math.min(intensity, 1.2) * grip;
+  final stretch = 0.24 * intensity * grip * (speed.abs() / 12).clamp(0.0, 1.0);
+  return Rect.fromCenter(
+    center: rect.center,
+    width: rect.width * (1 + swell + stretch),
+    height: rect.height * (1 + swell - stretch * 0.5),
+  );
+}
+
 /// [rect], wider and flatter in the middle of its way.
 Rect stretchRect(Rect rect, double travel, double amount) {
   final s = math.sin(math.pi * travel) * amount;

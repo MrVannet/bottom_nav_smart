@@ -179,7 +179,16 @@ class SmartAnimationEngine {
         final start = math.min(distance * 0.12, 0.5);
         final local = ((pulse - start) / 0.5).clamp(0.0, 1.0);
         return SmartItemMotion(dy: -6 * k * math.sin(math.pi * local));
-      case SmartNavAnimation.elastic || SmartNavAnimation.liquid:
+      case SmartNavAnimation.liquid:
+        if (!isTarget) return const SmartItemMotion();
+        // Starts when the indicator arrives: a pop that swings out.
+        final local = ((pulse - 0.2) / 0.8).clamp(0.0, 1.0);
+        final swing = math.sin(3 * math.pi * local) * (1 - local);
+        return SmartItemMotion(
+          scale: 1 + 0.2 * k * swing,
+          glow: (0.3 * k * math.sin(math.pi * local)).clamp(0.0, 1.0),
+        );
+      case SmartNavAnimation.elastic:
         return SmartItemMotion(scale: isTarget ? 1 + 0.1 * k * wave : 1);
       case SmartNavAnimation.spring || SmartNavAnimation.magnetic:
         return SmartItemMotion(scale: 1 + 0.06 * k * progress);

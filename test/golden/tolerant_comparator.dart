@@ -11,13 +11,15 @@ import 'package:flutter_test/flutter_test.dart';
 /// [maxDelta] in a channel, or if more than [maxNoticeable] of its pixels are
 /// off by more than [noticeableDelta].
 ///
+/// Khmer text differs most between macOS versions: by up to 99 in a channel and
+/// 0.1% of the pixels. Moving a bar by one pixel changes about 4%.
 class TolerantComparator extends LocalFileComparator {
   /// Creates a comparator for the golden files next to [testFile].
   TolerantComparator(super.testFile);
 
-  static const int maxDelta = 96;
+  static const int maxDelta = 112;
   static const int noticeableDelta = 16;
-  static const double maxNoticeable = 0.0005;
+  static const double maxNoticeable = 0.0015;
 
   @override
   Future<bool> compare(Uint8List imageBytes, Uri golden) async {

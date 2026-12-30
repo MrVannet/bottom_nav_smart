@@ -179,9 +179,20 @@ SmartBottomNavigationBar(
 )
 ```
 
-This is **not** Apple's native Liquid Glass. Flutter blurs the page and draws
-light on top. The page behind is not bent: `refraction` only adds coloured bands
-at the edge.
+Tap an item, or slide a finger along the bar and lift it. The indicator turns
+into a clear lens that is larger than the bar, stretches with its speed, enlarges
+the items it passes and settles into a flat indicator again. Lifted between
+two items, it moves to the closest one. With
+`enableHapticFeedback`, it ticks at each item. Styles with the `magnetic`
+animation can also be slid along, but have no lens.
+
+The lens bends the items and the page at its edge. This needs Impeller and a
+quality above `low`; elsewhere the lens has only its rim and highlights. High
+contrast and reduced motion have no lens.
+
+This is **not** Apple's native Liquid Glass, but a Flutter approximation. The bar
+itself only blurs the page and draws light on top. `refraction` sets how far the
+lens bends, and how strong the coloured bands at the edge of the bar are.
 
 | Quality | What is drawn |
 | --- | --- |

@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../animations/liquid_animation.dart';
 import '../animations/smart_animation_engine.dart';
 import '../animations/smart_nav_animator.dart';
 import '../core/enums.dart';
@@ -122,11 +123,23 @@ class SmartNavDetails {
   /// The place of the indicator at this moment, or null without a selection.
   SmartIndicatorFrame? get indicatorFrame {
     if (selectedIndex < 0 || items.isEmpty) return null;
-    return engine.indicatorFrame(
+    final frame = engine.indicatorFrame(
       itemRects,
       position: animator.position.value,
       from: animator.from,
       to: animator.to,
+    );
+    final grip = animator.grip.value;
+    if (grip == 0) return frame;
+    return SmartIndicatorFrame(
+      lensRect(
+        frame.rect,
+        grip: grip,
+        speed: animator.position.velocity,
+        intensity: engine.motion.intensity,
+      ),
+      opacity: frame.opacity,
+      travel: frame.travel,
     );
   }
 }

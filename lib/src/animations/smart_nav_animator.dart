@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart';
 
 import '../core/enums.dart';
+import 'follow_animation.dart';
 import 'smart_animation_engine.dart';
+import 'spring_animation.dart';
 
 /// Runs the animations of one navigation widget.
 ///
@@ -11,11 +13,13 @@ class SmartNavAnimator extends ChangeNotifier {
   /// Creates an animator.
   SmartNavAnimator(this._vsync)
     : position = AnimationController.unbounded(vsync: _vsync),
-      pulse = AnimationController(vsync: _vsync, value: 1) {
+      pulse = AnimationController(vsync: _vsync, value: 1),
+      grip = AnimationController(vsync: _vsync) {
     position
-      ..addListener(notifyListeners)
+      ..addListener(_onMove)
       ..addStatusListener(_onStatus);
     pulse.addListener(notifyListeners);
+    grip.addListener(notifyListeners);
   }
 
   final TickerProvider _vsync;
@@ -26,6 +30,10 @@ class SmartNavAnimator extends ChangeNotifier {
   /// Runs from 0 to 1 once per selection.
   final AnimationController pulse;
 
+  /// How far the indicator is a lens, from 0 to 1. It is one while a finger
+  /// holds it and while it moves to another item.
+  final AnimationController grip;
+
   final Map<String, AnimationController> _items = {};
   List<String> _ids = const [];
   double _from = 0;
@@ -33,6 +41,10 @@ class SmartNavAnimator extends ChangeNotifier {
   int _selected = -1;
   int? _pending;
   bool _dragging = false;
+  FollowSimulation? _follow;
+  bool _lens = false;
+  bool _holding = false;
+  double _before = 0;
   SmartAnimationEngine _engine = const SmartAnimationEngine(
     animation: SmartNavAnimation.none,
   );
@@ -55,8 +67,11 @@ class SmartNavAnimator extends ChangeNotifier {
     required List<String> ids,
     required int selected,
     required SmartAnimationEngine engine,
+    bool lens = false,
   }) {
     _engine = engine;
+    _lens = lens && !engine.isStill;
+    if (!_lens) _loosen();
     final previousId = _idAt(_selected);
     final firstBuild = _ids.isEmpty;
     final sameItem = selected >= 0 && previousId == _elementAt(ids, selected);
@@ -125,11 +140,15 @@ class SmartNavAnimator extends ChangeNotifier {
 
   void _go(int selected) {
     _pending = null;
-    _dragging = false;
     _selected = selected;
-    _from = position.value;
-    _to = selected.toDouble();
-    _engine.drive(position, _to);
+    if (_dragging) {
+      _settle(selected.toDouble());
+    } else {
+      _from = position.value;
+      _to = selected.toDouble();
+      _hold();
+      _engine.drive(position, _to);
+    }
     if (_engine.isStill) {
       pulse.value = 1;
     } else {
@@ -142,6 +161,8 @@ class SmartNavAnimator extends ChangeNotifier {
 
   void _jump() {
     _dragging = false;
+    _follow = null;
+    _loosen();
     _from = _to = _selected.toDouble();
     position.value = _to;
   }
@@ -160,29 +181,95 @@ class SmartNavAnimator extends ChangeNotifier {
     if (_pending case final int next when next < _ids.length) _go(next);
   }
 
-  /// Moves the indicator with a finger or pointer.
-  void drag(double to) {
+  /// Moves the indicator with a finger or pointer. With [smooth], it glides
+  /// to the finger instead of jumping.
+  void drag(double to, {bool smooth = false}) {
     if (_ids.isEmpty || _selected < 0) return;
     _dragging = true;
     _pending = null;
     _from = _to = to;
-    position.value = to;
+    if (!smooth || _engine.isStill) {
+      _follow = null;
+      position.value = to;
+    } else if (_follow case final follow?) {
+      follow.target = to;
+    } else {
+      final follow = FollowSimulation(start: position.value, target: to);
+      _follow = follow;
+      position.animateWith(follow);
+      _hold();
+    }
+  }
+
+  /// Moves on from the finger to item [target] with the speed of the finger.
+  void _settle(double target) {
+    _dragging = false;
+    _follow = null;
+    // No start: the indicator keeps its shape on this short way.
+    _from = _to = target;
+    if (_engine.isStill) {
+      grip.value = 0;
+      position.value = target;
+      return;
+    }
+    position.animateWith(
+      springTo(
+        _engine.motion,
+        from: position.value,
+        to: target,
+        velocity: position.velocity,
+      ),
+    );
+  }
+
+  void _onMove() {
+    // The lens lands when the indicator arrives, or passes its goal.
+    final before = _before - _to;
+    final now = position.value - _to;
+    _before = position.value;
+    if (!_dragging && _holding && (now.abs() < 0.08 || before * now < 0)) {
+      _loosen();
+    }
+    notifyListeners();
+  }
+
+  void _hold() {
+    if (!_lens) return;
+    _holding = true;
+    grip.animateTo(
+      1,
+      duration: const Duration(milliseconds: 160),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _loosen() {
+    _holding = false;
+    if (grip.value == 0 && !grip.isAnimating) return;
+    grip.animateTo(
+      0,
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeInOutCubic,
+    );
   }
 
   /// Lets the indicator go back to the selected item.
   void release() {
     if (!_dragging) return;
-    _dragging = false;
-    if (_selected < 0) return;
-    _from = position.value;
-    _to = _selected.toDouble();
-    _engine.drive(position, _to);
+    if (_selected < 0) {
+      _dragging = false;
+      _follow = null;
+      _loosen();
+      return;
+    }
+    _settle(_selected.toDouble());
   }
 
   @override
   void dispose() {
     position.dispose();
     pulse.dispose();
+    grip.dispose();
     for (final controller in _items.values) {
       controller.dispose();
     }
