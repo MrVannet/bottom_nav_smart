@@ -1,7 +1,8 @@
 name: bottom_nav_smart
-description: "A new Flutter package project."
+description: "A smart bottom navigation bar package for Flutter apps. In early development, with no widgets available yet."
 version: 0.0.1
-homepage:
+repository: https://github.com/MrVannet/bottom_nav_smart
+issue_tracker: https://github.com/MrVannet/bottom_nav_smart/issues
 
 environment:
   sdk: ^3.13.4
