@@ -1,0 +1,40 @@
+import 'package:example/app/showcase_app.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:smart_bottom_nav/smart_bottom_nav.dart';
+
+// Measures build and raster times of the selection animation of each style.
+// Run: flutter drive --profile --driver test_driver/performance_driver.dart \
+//   --target integration_test/performance_test.dart -d <device>
+// Add --dart-define=STYLES=neon,pill to measure only some styles.
+// Keep the window visible: desktops slow down windows that are covered.
+const _styles = String.fromEnvironment('STYLES');
+
+void main() {
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized()
+    ..framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
+
+  for (final style in SmartNavStyle.values) {
+    if (_styles.isNotEmpty && !_styles.split(',').contains(style.name)) {
+      continue;
+    }
+    testWidgets('performance ${style.name}', (tester) async {
+      await tester.pumpWidget(
+        ShowcaseApp(key: UniqueKey(), initialLocation: '/styles/${style.name}'),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 900));
+      final controller = tester
+          .widget<SmartBottomNavigationBar>(
+            find.byType(SmartBottomNavigationBar).last,
+          )
+          .controller!;
+      await binding.watchPerformance(() async {
+        for (final index in [4, 1, 3, 0, 2]) {
+          controller.selectIndex(index);
+          await Future<void>.delayed(const Duration(milliseconds: 550));
+        }
+      }, reportKey: style.name);
+    });
+  }
+}
