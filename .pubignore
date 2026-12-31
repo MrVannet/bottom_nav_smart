@@ -20,7 +20,8 @@
 /example/test_driver/
 /example/tool/
 /screenshots/animations/
-/screenshots/styles/
+/screenshots/styles/*
+!/screenshots/styles/liquidGlass.gif
 /screenshots/desktop.png
 /screenshots/glass.png
 /screenshots/items.png

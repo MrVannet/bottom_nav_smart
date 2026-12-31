@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:smart_bottom_nav/smart_bottom_nav.dart';
 import 'package:smart_bottom_nav/src/styles/smart_nav_styles.dart';
 

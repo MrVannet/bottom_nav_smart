@@ -24,6 +24,6 @@ deleted from pub.dev.
 
    ```bash
    dart pub publish
-   git tag v0.0.1
-   git push origin v0.0.1
+   git tag v0.1.0
+   git push origin v0.1.0
    ```

@@ -2,7 +2,7 @@
 
 Animated bottom navigation for Flutter: 13 styles, 16 animations, Liquid Glass,
 badges, a controller, and rails for tablets and desktops. It depends on Flutter
-only.
+and its Material library, `material_ui`.
 
 <p>
   <img src="https://raw.githubusercontent.com/MrVannet/smart_bottom_nav/main/screenshots/home.png" width="260" alt="Showcase app in light mode">
@@ -27,14 +27,21 @@ All pictures here are rendered from the [example app](example).
 Requires Flutter 3.47 or later.
 
 ```bash
-flutter pub add smart_bottom_nav
+flutter pub add smart_bottom_nav material_ui
 ```
+
+The colors come from the theme of
+[`material_ui`](https://pub.dev/packages/material_ui), the Material library of
+Flutter since version 3.50. If your app still imports
+`package:flutter/material.dart`, run
+`dart fix --apply --code=migrate_design_widgets`, or put a `Theme` from
+`material_ui` around the navigation.
 
 ## Quick start
 
 ```dart
 import 'package:smart_bottom_nav/smart_bottom_nav.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});

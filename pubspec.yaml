@@ -2,7 +2,7 @@ name: smart_bottom_nav
 description: >-
   Animated bottom navigation bars, rails and adaptive navigation for Flutter,
   with Liquid Glass, 13 styles, badges, theming and a controller.
-version: 0.0.1
+version: 0.1.0
 repository: https://github.com/MrVannet/smart_bottom_nav
 issue_tracker: https://github.com/MrVannet/smart_bottom_nav/issues
 
@@ -12,6 +12,17 @@ topics:
   - navigation-rail
   - animation
   - widgets
+
+# The first one is the small picture in the search results of pub.dev.
+screenshots:
+  - description: Liquid Glass with its lens over the selected item, light and dark
+    path: screenshots/liquid_glass.png
+  - description: The Liquid Glass lens moves between the items
+    path: screenshots/styles/liquidGlass.gif
+  - description: The example app
+    path: screenshots/home.png
+  - description: The example app in dark mode
+    path: screenshots/home_dark.png
 
 environment:
   sdk: ^3.13.0
@@ -28,6 +39,7 @@ platforms:
 dependencies:
   flutter:
     sdk: flutter
+  material_ui: ^1.1.0
 
 dev_dependencies:
   flutter_lints: ^6.0.0

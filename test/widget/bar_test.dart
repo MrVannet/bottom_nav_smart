@@ -1,7 +1,7 @@
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:smart_bottom_nav/smart_bottom_nav.dart';
 import 'package:smart_bottom_nav/src/glass/glass_lens.dart';
 import 'package:smart_bottom_nav/src/widgets/smart_navigation_item.dart';
