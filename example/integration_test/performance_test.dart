@@ -1,7 +1,7 @@
 import 'package:example/app/showcase_app.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:smart_bottom_nav/smart_bottom_nav.dart';
 
 // Measures build and raster times of the selection animation of each style.

@@ -42,7 +42,7 @@ flutter test tool/check_docs_test.dart
 
 ## Decisions to keep
 
-- The package depends on Flutter only.
+- The package depends on Flutter and `material_ui` only.
 - The selection has one owner. See `SmartNavWidget`.
 - Do not describe the glass as Apple's native material.
 - Performance numbers in the docs are measured, with the device named.

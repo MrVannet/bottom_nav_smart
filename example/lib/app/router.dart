@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:smart_bottom_nav/smart_bottom_nav.dart';
 
 import '../screens/animation_screen.dart';

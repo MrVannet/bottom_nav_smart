@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../builders/smart_nav_builders.dart';
 import '../core/enums.dart';
