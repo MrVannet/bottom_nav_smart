@@ -42,7 +42,8 @@ class SmartGlassConfig {
 
   /// The strength of the coloured bands at the edge, from 0 to 1.
   ///
-  /// They imitate refraction. The page behind is not bent.
+  /// They imitate refraction. It also sets how far the clear lens over a moving
+  /// selection bends what is behind it. The bar itself bends nothing.
   final double refraction;
 
   /// The strength of the light along the edges, from 0 to 1.

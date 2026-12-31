@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_bottom_nav/smart_bottom_nav.dart';
+import 'package:smart_bottom_nav/src/glass/glass_lens.dart';
 import 'package:smart_bottom_nav/src/widgets/smart_navigation_item.dart';
 
 import '../helpers.dart';
@@ -437,6 +438,284 @@ void main() {
       await tester.settle();
       expect(tester.state<HostState>(find.byType(Host)).index, 3);
       expect(_animatorOf(tester).position.value, closeTo(3, 0.01));
+    });
+
+    for (final style in SmartNavStyle.values) {
+      final slides = style == SmartNavStyle.liquidGlass;
+      testWidgets('${style.name}: sliding along the bar '
+          '${slides ? 'selects' : 'does nothing'}', (tester) async {
+        final host = GlobalKey<HostState>();
+        await tester.pumpWidget(
+          app(
+            Host(
+              key: host,
+              build: (index, onTap) => SmartBottomNavigationBar(
+                items: items,
+                currentIndex: index,
+                onTap: onTap,
+                style: style,
+                animation: SmartNavAnimation.liquid,
+                config: still,
+              ),
+            ),
+          ),
+        );
+        await tester.settle();
+        final start = tester.getCenter(find.byIcon(Icons.home_rounded).last);
+        final end = tester.getCenter(find.byIcon(Icons.mail_outline_rounded));
+        final finger = await tester.startGesture(start);
+        for (var i = 1; i <= 10; i++) {
+          await finger.moveTo(Offset.lerp(start, end, i / 10)!);
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(host.currentState!.taps, isEmpty);
+        await finger.up();
+        await tester.settle();
+        expect(host.currentState!.taps, slides ? [3] : isEmpty);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    for (final reduced in [false, true]) {
+      testWidgets(
+        'glass: the lens ${reduced ? 'stays flat with reduced '
+                  'motion' : 'swells, stretches and ticks'}',
+        (tester) async {
+          var ticks = 0;
+          final messenger = tester.binding.defaultBinaryMessenger
+            ..setMockMethodCallHandler(SystemChannels.platform, (call) async {
+              if (call.method == 'HapticFeedback.vibrate') ticks++;
+              return null;
+            });
+          addTearDown(
+            () => messenger.setMockMethodCallHandler(
+              SystemChannels.platform,
+              null,
+            ),
+          );
+          SmartNavDetails? details;
+          await tester.pumpWidget(
+            app(
+              media: (data) => data.copyWith(disableAnimations: reduced),
+              SmartBottomNavigationBar(
+                items: items,
+                style: SmartNavStyle.liquidGlass,
+                enableHapticFeedback: true,
+                builders: SmartNavBuilders(
+                  item: (context, item) {
+                    details = item.navigation;
+                    return item.icon;
+                  },
+                ),
+              ),
+            ),
+          );
+          await tester.settle();
+          final rest = details!.indicatorFrame!.rect;
+          final start = tester.getCenter(find.byIcon(Icons.home_rounded));
+          final end = tester.getCenter(
+            find.byIcon(Icons.person_outline_rounded),
+          );
+          final finger = await tester.startGesture(start);
+          for (var i = 1; i <= 24; i++) {
+            await finger.moveTo(Offset.lerp(start, end, i / 24)!);
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+          final moving = details!.indicatorFrame!.rect;
+          expect(ticks, 4);
+          for (var i = 0; i < 20; i++) {
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+          final held = details!.indicatorFrame!.rect;
+          if (reduced) {
+            expect(moving.size, within(distance: 0.01, from: rest.size));
+            expect(held.size, within(distance: 0.01, from: rest.size));
+          } else {
+            expect(moving.width, greaterThan(held.width));
+            expect(moving.height, lessThan(held.height));
+            expect(held.width, closeTo(rest.width * 1.34, 0.5));
+          }
+          await finger.up();
+          await tester.settle();
+          final end2 = details!.indicatorFrame!.rect;
+          expect(end2.width, closeTo(rest.width, 0.01));
+          expect(end2.height, closeTo(rest.height, 0.01));
+          expect(ticks, 4, reason: 'Lifting the finger does not tick again');
+        },
+      );
+    }
+
+    for (final contrast in [false, true]) {
+      testWidgets(
+        'glass: a tap ${contrast ? 'shows no lens in high contrast' : 'lifts '
+                  'the lens until it lands'}',
+        (tester) async {
+          SmartNavDetails? details;
+          await tester.pumpWidget(
+            app(
+              media: (data) => data.copyWith(highContrast: contrast),
+              SmartBottomNavigationBar(
+                items: items,
+                style: SmartNavStyle.liquidGlass,
+                builders: SmartNavBuilders(
+                  item: (context, item) {
+                    details = item.navigation;
+                    return item.icon;
+                  },
+                ),
+              ),
+            ),
+          );
+          await tester.settle();
+          expect(details!.animator.grip.value, 0);
+          await tester.tap(find.byIcon(Icons.person_outline_rounded));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 100));
+          expect(details!.animator.grip.value, contrast ? 0 : greaterThan(0.3));
+          expect(
+            find.byType(SmartGlassLens),
+            contrast ? findsNothing : findsOneWidget,
+          );
+          await tester.settle();
+          expect(details!.animator.grip.value, 0);
+          expect(details!.animator.position.value, items.length - 1);
+        },
+      );
+    }
+
+    for (final (place, goal, cancels) in [
+      (0.4, 0, false),
+      (0.6, 1, false),
+      (2.45, 2, false),
+      (2.55, 3, false),
+      (2.55, 3, true),
+    ]) {
+      testWidgets('glass: lifting at $place moves the lens to $goal'
+          '${cancels ? ', also when the system takes the touch' : ''}', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          app(
+            Host(
+              build: (index, onTap) => SmartBottomNavigationBar(
+                items: items,
+                currentIndex: index,
+                onTap: onTap,
+                style: SmartNavStyle.liquidGlass,
+              ),
+            ),
+          ),
+        );
+        await tester.settle();
+        final animator = _animatorOf(tester);
+        final start = tester.getCenter(find.byIcon(Icons.home_rounded));
+        final next = tester.getCenter(find.byIcon(Icons.search_rounded));
+        final finger = await tester.startGesture(start);
+        for (var i = 1; i <= 12; i++) {
+          await finger.moveTo(start + (next - start) * place * (i / 12));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        // The finger rests, and the lens stays with it.
+        for (var i = 0; i < 40; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(animator.position.value, closeTo(place, 0.15));
+        expect(animator.position.value, isNot(closeTo(goal, 0.1)));
+        cancels ? await finger.cancel() : await finger.up();
+        await tester.settle();
+        expect(animator.position.value, closeTo(goal, 0.001));
+        expect(animator.grip.value, 0);
+        expect(animator.isDragging, isFalse);
+        expect(tester.state<HostState>(find.byType(Host)).index, goal);
+      });
+    }
+
+    testWidgets('glass: the indicator follows a finger evenly', (tester) async {
+      SmartNavDetails? details;
+      await tester.pumpWidget(
+        app(
+          SmartBottomNavigationBar(
+            items: items,
+            style: SmartNavStyle.liquidGlass,
+            builders: SmartNavBuilders(
+              item: (context, item) {
+                details = item.navigation;
+                return item.icon;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.settle();
+      double position() => details!.animator.position.value;
+      final start = tester.getCenter(find.byIcon(Icons.home_rounded));
+      final end = tester.getCenter(find.byIcon(Icons.person_outline_rounded));
+      final finger = await tester.startGesture(start);
+      // A phone with 120 Hz that reports the finger twice per frame.
+      const frames = 60;
+      final steps = <double>[];
+      for (var i = 1; i <= frames; i++) {
+        final before = position();
+        await finger.moveTo(Offset.lerp(start, end, (i - 0.5) / frames)!);
+        await finger.moveTo(Offset.lerp(start, end, i / frames)!);
+        await tester.pump(const Duration(microseconds: 8333));
+        steps.add(position() - before);
+      }
+      const even = 4 / frames;
+      for (final step in steps.skip(25)) {
+        expect(step, closeTo(even, even * 0.2));
+      }
+      expect(position(), greaterThan(3.6), reason: 'It stays at the finger');
+      // Lifting the finger continues the movement without a stop or a jump.
+      await finger.up();
+      var before = position();
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(const Duration(microseconds: 8333));
+        expect((position() - before).abs(), lessThan(even * 2));
+        before = position();
+      }
+      await tester.settle();
+      expect(position(), closeTo(4, 0.001));
+    });
+
+    testWidgets('glass: sliding works right to left, skips disabled items and '
+        'returns', (tester) async {
+      final host = GlobalKey<HostState>();
+      await tester.pumpWidget(
+        app(
+          direction: TextDirection.rtl,
+          Host(
+            key: host,
+            list: const [],
+            build: (index, onTap) => SmartBottomNavigationBar(
+              items: [
+                for (final item in items)
+                  item.id == 'cart' ? item.copyWith(enabled: false) : item,
+              ],
+              currentIndex: index,
+              onTap: onTap,
+              style: SmartNavStyle.liquidGlass,
+            ),
+          ),
+        ),
+      );
+      await tester.settle();
+      Offset at(IconData icon) => tester.getCenter(find.byIcon(icon).last);
+      final home = at(Icons.home_rounded);
+      await tester.timedDragFrom(
+        home,
+        at(Icons.shopping_cart_outlined) - home,
+        const Duration(milliseconds: 200),
+      );
+      await tester.settle();
+      expect(host.currentState!.taps, isEmpty);
+      await tester.timedDragFrom(
+        home,
+        at(Icons.person_outline_rounded) - home,
+        const Duration(milliseconds: 200),
+      );
+      await tester.settle();
+      expect(host.currentState!.taps, [4]);
     });
 
     testWidgets('the indicator follows the mouse and returns', (tester) async {

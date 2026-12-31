@@ -33,7 +33,7 @@ class SmartIndicator extends StatelessWidget {
     Gradient? gradient,
     BoxBorder? border,
   ) => (canvas, frame) {
-    final rect = _shrink(frame.rect, inset);
+    final rect = boxOf(frame.rect, inset);
     if (rect.isEmpty || frame.opacity <= 0) return;
     final corners = Radius.circular(
       (radius ?? details.radius - inset).clamp(8, rect.shortestSide / 2 + 8),
@@ -48,7 +48,8 @@ class SmartIndicator extends StatelessWidget {
     border?.paint(canvas, rect, borderRadius: BorderRadius.all(corners));
   };
 
-  static Rect _shrink(Rect rect, double by) =>
+  /// The box of [SmartIndicator.box] for an indicator at [rect].
+  static Rect boxOf(Rect rect, [double by = 5]) =>
       rect.width > by * 2 && rect.height > by * 2 ? rect.deflate(by) : rect;
 
   @override

@@ -69,6 +69,19 @@ void main() {
     expect(reduced.itemMotion(1).scale, 1);
   });
 
+  test('liquid pops when the indicator arrives, and ends at rest', () {
+    SmartItemMotion at(double pulse, {int distance = 0}) =>
+        const SmartAnimationEngine(animation: SmartNavAnimation.liquid)
+            .itemMotion(1, pulse: pulse, distance: distance);
+    expect(at(0.1).scale, 1);
+    expect(at(0.33).scale, greaterThan(1.1));
+    expect(at(0.6).scale, lessThan(1));
+    expect(at(0.6).glow, greaterThan(0.2));
+    expect(at(0.33, distance: 1).scale, 1);
+    expect(at(1).scale, closeTo(1, 0.001));
+    expect(at(1).glow, closeTo(0, 0.001));
+  });
+
   group('geometry', () {
     const geometry = SmartNavGeometry(
       rest: [50, 50, 50],

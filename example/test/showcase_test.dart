@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_bottom_nav/smart_bottom_nav.dart';
+import 'package:smart_bottom_nav/src/widgets/smart_navigation_item.dart';
 
 extension on WidgetTester {
   Future<void> settle() async {
@@ -48,6 +49,35 @@ const _pages = [
 ];
 
 void main() {
+  for (final (place, goal) in [(0.45, 0), (0.55, 1), (1.45, 1), (2.6, 3)]) {
+    testWidgets('lifting a finger at $place of the main bar lands on $goal', (
+      tester,
+    ) async {
+      await tester.open('/');
+      final bar = find.byType(SmartBottomNavigationBar).last;
+      Finder label(String text) =>
+          find.descendant(of: bar, matching: find.text(text));
+      final start = tester.getCenter(label('Home'));
+      final width = tester.getCenter(label('Styles')).dx - start.dx;
+      final finger = await tester.startGesture(start);
+      for (var i = 1; i <= 15; i++) {
+        await finger.moveTo(start + Offset(width * place * i / 15, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pump(const Duration(milliseconds: 500));
+      await finger.up();
+      await tester.settle();
+      final item = tester.widget<SmartNavigationItem>(
+        find
+            .descendant(of: bar, matching: find.byType(SmartNavigationItem))
+            .first,
+      );
+      final animator = item.details.animator;
+      expect(animator.position.value, closeTo(goal, 0.001));
+      expect(animator.grip.value, 0);
+    });
+  }
+
   for (final path in _pages) {
     testWidgets('$path fits every window and text size', (tester) async {
       for (final (size, scale) in [

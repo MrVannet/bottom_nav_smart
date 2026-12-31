@@ -24,6 +24,7 @@ class SmartNavStyleSpec {
     this.raisedId,
     this.raisedSize = 0,
     this.ripple = false,
+    this.lens = false,
   });
 
   /// Whether it floats unless told otherwise.
@@ -67,6 +68,10 @@ class SmartNavStyleSpec {
 
   /// Whether taps show a Material ripple.
   final bool ripple;
+
+  /// Whether the indicator becomes a lens while it moves, and a finger can
+  /// slide it.
+  final bool lens;
 }
 
 /// Draws one style. The behaviour is the same for all styles.
@@ -86,4 +91,7 @@ abstract class SmartNavStyleDelegate {
 
   /// The mark of the selected item, drawn between surface and items.
   Widget? indicator(BuildContext context, SmartNavDetails details);
+
+  /// A layer above the items.
+  Widget? overlay(BuildContext context, SmartNavDetails details) => null;
 }

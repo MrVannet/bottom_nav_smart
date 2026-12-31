@@ -1,6 +1,9 @@
 /// The built-in looks of the navigation.
 enum SmartNavStyle {
   /// Translucent, blurred glass with highlights. A Flutter approximation.
+  ///
+  /// Sliding a finger along the bar moves the indicator, and lifting it selects
+  /// the item below.
   liquidGlass,
 
   /// A solid capsule that floats above the page.

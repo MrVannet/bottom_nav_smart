@@ -1,6 +1,10 @@
+import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
+
 import 'package:flutter/material.dart';
 
 import '../../core/enums.dart';
+import '../../glass/glass_lens.dart';
 import '../../glass/liquid_glass.dart';
 import '../../models/smart_nav_config.dart';
 import '../../painters/surface_painter.dart';
@@ -17,7 +21,8 @@ class LiquidGlassStyle extends SmartNavStyleDelegate {
   @override
   SmartNavStyleSpec spec(SmartNavConfig config) => const SmartNavStyleSpec(
     floating: true,
-    animation: SmartNavAnimation.liquid,
+    animation: SmartNavAnimation.spring,
+    lens: true,
     radius: 32,
     iconOnIndicator: true,
     labelOnIndicator: true,
@@ -65,11 +70,38 @@ class LiquidGlassStyle extends SmartNavStyleDelegate {
   }
 
   @override
-  Widget indicator(BuildContext context, SmartNavDetails details) =>
-      SmartIndicator.box(
-        details: details,
-        border: details.highContrast
-            ? null
-            : Border.all(color: const Color(0x59FFFFFF)),
-      );
+  Widget indicator(BuildContext context, SmartNavDetails details) {
+    if (details.highContrast) return SmartIndicator.box(details: details);
+    return SmartIndicator(
+      details: details,
+      paint: (canvas, frame) {
+        // The fill makes room for the clear lens.
+        final grip = details.animator.grip.value;
+        final rect = SmartIndicator.boxOf(frame.rect);
+        final opacity = frame.opacity * (1 - grip);
+        if (rect.isEmpty || opacity <= 0) return;
+        final round = rect.shortestSide / 2;
+        final corners = Radius.circular(
+          lerpDouble(math.min(details.radius - 5, round), round, grip)!,
+        );
+        final shape = RRect.fromRectAndRadius(rect, corners);
+        final fill = details.palette.indicator;
+        canvas
+          ..drawRRect(
+            shape,
+            Paint()..color = fill.withValues(alpha: fill.a * opacity),
+          )
+          ..drawRRect(
+            shape.deflate(0.5),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..color = Colors.white.withValues(alpha: 0.35 * opacity),
+          );
+      },
+    );
+  }
+
+  @override
+  Widget? overlay(BuildContext context, SmartNavDetails details) =>
+      details.highContrast ? null : SmartGlassLens(details: details);
 }

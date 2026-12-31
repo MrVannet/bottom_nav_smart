@@ -89,6 +89,7 @@ class _SmartBottomNavigationBarState extends State<SmartBottomNavigationBar>
   final _tracker = ScrollTracker();
   final _measurer = SmartLabelMeasurer();
   final _itemsKey = GlobalKey();
+  String? _passedId;
 
   @override
   void initState() {
@@ -360,7 +361,11 @@ class _SmartBottomNavigationBarState extends State<SmartBottomNavigationBar>
             ),
             if (_indicator(context, look, details) case final indicator?)
               Positioned.fill(top: overflow, child: indicator),
-            Positioned.fill(child: _items(details, layouts, overflow)),
+            Positioned.fill(
+              child: _items(details, layouts, overflow, slides: spec.lens),
+            ),
+            if (look.delegate.overlay(context, details) case final overlay?)
+              Positioned.fill(top: overflow, child: overlay),
             if (action != null)
               Positioned(
                 left: details.actionCenter!.dx - actionSize / 2,
@@ -511,8 +516,9 @@ class _SmartBottomNavigationBarState extends State<SmartBottomNavigationBar>
   Widget _items(
     SmartNavDetails details,
     List<SmartItemLayout> layouts,
-    double overflow,
-  ) {
+    double overflow, {
+    bool slides = false,
+  }) {
     final Widget items = CustomMultiChildLayout(
       key: _itemsKey,
       delegate: _ItemsDelegate(details, layouts, overflow),
@@ -533,33 +539,46 @@ class _SmartBottomNavigationBarState extends State<SmartBottomNavigationBar>
           ),
       ],
     );
-    if (details.engine.animation != SmartNavAnimation.magnetic) return items;
+    final magnetic = details.engine.animation == SmartNavAnimation.magnetic;
+    if (!magnetic && !slides) return items;
     double positionOf(Offset point) =>
         SmartNavGeometry.positionAt(details.itemRects, point, false);
+    final draggable = GestureDetector(
+      // Screen readers select the items themselves.
+      excludeFromSemantics: true,
+      onHorizontalDragStart: (_) => _passedId = selectedId,
+      onHorizontalDragUpdate: (drag) {
+        final position = positionOf(drag.localPosition);
+        animator.drag(position, smooth: !magnetic);
+        if (magnetic) return;
+        final item = details.items[position.round()];
+        if (item.id != _passedId && item.enabled) {
+          _passedId = item.id;
+          tick();
+        }
+      },
+      onHorizontalDragCancel: animator.release,
+      onHorizontalDragEnd: (_) {
+        // The place of the finger, which the indicator may not have reached.
+        final index = animator.to.round().clamp(0, details.items.length - 1);
+        final item = details.items[index];
+        // A slide has already vibrated on its way.
+        if (item.id != selectedId) select(item, ticks: magnetic);
+        // Without a new selection the indicator goes back.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) animator.release();
+        });
+        WidgetsBinding.instance.ensureVisualUpdate();
+      },
+      child: items,
+    );
+    if (!magnetic) return draggable;
     return MouseRegion(
       onHover: details.engine.isStill
           ? null
           : (event) => animator.drag(positionOf(event.localPosition)),
       onExit: (_) => animator.release(),
-      child: GestureDetector(
-        onHorizontalDragUpdate: (drag) =>
-            animator.drag(positionOf(drag.localPosition)),
-        onHorizontalDragCancel: animator.release,
-        onHorizontalDragEnd: (_) {
-          final index = animator.position.value.round().clamp(
-            0,
-            details.items.length - 1,
-          );
-          final item = details.items[index];
-          if (item.id != selectedId) select(item);
-          // Without a new selection the indicator goes back.
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted) animator.release();
-          });
-          WidgetsBinding.instance.ensureVisualUpdate();
-        },
-        child: items,
-      ),
+      child: draggable,
     );
   }
 }

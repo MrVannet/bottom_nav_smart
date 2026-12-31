@@ -9,3 +9,5 @@ First version.
 * Numeric, dot, text, icon, progress and custom badges
 * Themes, high contrast, reduced motion, right to left and keyboard navigation
 * Hiding while scrolling and while the keyboard is open
+* Sliding along the Liquid Glass bar to change the item, with a clear lens that
+  bends what is below its edge

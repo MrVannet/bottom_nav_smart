@@ -320,6 +320,13 @@ class _SmartNavigationItemState extends State<SmartNavigationItem> {
           distance: distance,
         );
         final covered = details.coverage(widget.index);
+        // The lens under a sliding finger enlarges what it passes.
+        final lens =
+            0.16 *
+            details.engine.motion.intensity *
+            details.animator.grip.value *
+            covered;
+        final scale = motion.scale * (1 + lens);
         Widget result = glyph(t, layout.iconOnIndicator ? covered : t);
         if (motion.rotation != 0) {
           result = Transform.rotate(angle: motion.rotation, child: result);
@@ -363,7 +370,7 @@ class _SmartNavigationItemState extends State<SmartNavigationItem> {
           alignment: Alignment.center,
           transform: Matrix4.identity()
             ..translateByDouble(0, motion.dy - layout.lift * covered, 0, 1)
-            ..scaleByDouble(motion.scale, motion.scale, 1, 1),
+            ..scaleByDouble(scale, scale, 1, 1),
           child: result,
         );
       },
@@ -425,6 +432,11 @@ class _SmartNavigationItemState extends State<SmartNavigationItem> {
                 ),
               )
             : text;
+        final lens =
+            0.08 *
+            details.engine.motion.intensity *
+            details.animator.grip.value *
+            details.coverage(widget.index);
         return Padding(
           padding: layout.horizontal
               ? EdgeInsetsDirectional.only(
@@ -435,7 +447,9 @@ class _SmartNavigationItemState extends State<SmartNavigationItem> {
                       ? 0
                       : SmartItemLayout.gap * (reveal ? t : 1),
                 ),
-          child: shown,
+          child: lens == 0
+              ? shown
+              : Transform.scale(scale: 1 + lens, child: shown),
         );
       },
     );

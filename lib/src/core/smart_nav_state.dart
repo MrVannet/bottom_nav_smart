@@ -275,16 +275,19 @@ mixin SmartNavStateMixin<T extends SmartNavWidget>
   FocusNode focusNodeOf(String id) =>
       _focusNodes.putIfAbsent(id, () => FocusNode(debugLabel: 'Nav $id'));
 
-  /// Handles a tap on [item].
-  void select(SmartNavItem item) {
+  /// Vibrates lightly, if the app wants that.
+  void tick() {
+    if (widget.enableHapticFeedback) unawaited(HapticFeedback.selectionClick());
+  }
+
+  /// Handles a tap on [item]. [ticks] is whether another item vibrates.
+  void select(SmartNavItem item, {bool ticks = true}) {
     if (!item.enabled) return;
     final changes = item.id != selectedId;
     final index = allItems.indexWhere((other) => other.id == item.id);
     if (changes) {
       _tappedId = item.id;
-      if (widget.enableHapticFeedback) {
-        unawaited(HapticFeedback.selectionClick());
-      }
+      if (ticks) tick();
       if (!_isControlled) nav.selectItem(item.id);
     }
     widget.onTap?.call(index);
@@ -342,6 +345,7 @@ mixin SmartNavStateMixin<T extends SmartNavWidget>
       ids: [for (final item in shown) item.id],
       selected: index,
       engine: look.engine,
+      lens: look.spec.lens && !look.highContrast,
     );
     _focusNodes.removeWhere((id, node) {
       final gone = !shown.any((item) => item.id == id);

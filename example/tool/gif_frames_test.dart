@@ -1,5 +1,6 @@
 // Renders the frames of the GIFs in ../screenshots from the example app.
-// Run: flutter test tool/gif_frames_test.dart
+// Run: flutter test --enable-impeller tool/gif_frames_test.dart
+// Impeller is needed for the lens of the Liquid Glass style.
 // Then, on macOS: sh tool/make_gifs.sh
 import 'dart:io';
 
